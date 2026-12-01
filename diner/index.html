@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <!-- Google Analytics (GA4) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-DH75J2S4ZF"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-DH75J2S4ZF');
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#042A61">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="description" content="Dinner Dudu: Bubu masak di warung tenda, kamu jadi Dudu yang melayani tamu. Dudukkan tamu, antar pesanan, tagih bayaran sebelum mereka marah!">
+  <link rel="canonical" href="https://saltfarmer.github.io/diner/">
+  <meta property="og:title" content="Dinner Dudu | Saltfarmer">
+  <meta property="og:description" content="Bubu masak di warung tenda, kamu jadi Dudu yang melayani tamu. Berapa koin yang bisa kamu kumpulkan semalam?">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://saltfarmer.github.io/diner/">
+  <meta property="og:site_name" content="Saltfarmer">
+  <meta property="og:image" content="https://saltfarmer.github.io/img/og-gate.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>Dinner Dudu | Saltfarmer</title>
+  <link rel="icon" href="../img/favicon.png" type="image/png" sizes="48x48">
+  <style>
+    @font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url("../fonts/inter-Regular.woff") format("woff"); }
+    @font-face { font-family: "Inter"; font-weight: 700; font-display: swap; src: url("../fonts/inter-Bold.woff") format("woff"); }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+      padding: 10px; min-height: 100dvh;
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #fff;
+      background: radial-gradient(ellipse at 20% 10%, rgba(113,197,232,.22), transparent 55%), linear-gradient(160deg, #042A61, #0B1F45 60%, #0a0f1f);
+      -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none;
+    }
+    .top { width: min(100%, 1100px); display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; }
+    .top a { color: #71C5E8; text-decoration: none; font-weight: 700; }
+    .top .name { color: rgba(255,255,255,.75); }
+    .tools { display: flex; gap: 8px; }
+    .tools button {
+      height: 36px; min-width: 36px; border-radius: 10px; border: 1px solid rgba(113,197,232,.45);
+      background: rgba(255,255,255,.08); color: #fff; font-size: 16px; line-height: 1; cursor: pointer;
+    }
+    .tools button.off { opacity: .45; }
+    .tools .full-btn { padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; font: 700 13px Inter, system-ui, sans-serif; background: #0857C3; border-color: #0857C3; }
+    .stage { position: relative; width: min(100%, 1100px, calc((100dvh - 110px) * 16 / 9)); }
+    canvas {
+      display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; cursor: pointer;
+      box-shadow: 0 20px 50px rgba(0,0,0,.45); border: 2px solid rgba(113,197,232,.35);
+      touch-action: none; outline: none; background: #1b2140;
+    }
+    .keys { font-size: 12px; color: rgba(255,255,255,.6); text-align: center; margin: 0; }
+    .keys b { color: #fff; }
+
+    /* panels over the canvas */
+    .panel {
+      position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+      background: rgba(4, 26, 64, .78); border-radius: 14px; text-align: center; padding: 14px; overflow: auto;
+    }
+    .panel[hidden] { display: none; }
+    .card { background: #fff7f0; color: #4a2f25; border-radius: 18px; border: 3px solid #5A3A2E; padding: 16px 20px; width: min(94%, 680px); max-height: 96%; overflow: auto; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+    .card h1 { margin: 0 0 4px; font-size: clamp(22px, 3.6vw, 34px); color: #0857C3; }
+    .card h2 { margin: 0 0 6px; font-size: clamp(18px, 2.8vw, 26px); color: #0857C3; }
+    .card p { margin: 6px 0; font-size: clamp(12px, 1.6vw, 15px); line-height: 1.45; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+    .btn { padding: 10px 16px; border-radius: 12px; border: 2px solid #5A3A2E; cursor: pointer; font: 700 14px Inter, system-ui, sans-serif; color: #fff; background: #0857C3; }
+    .btn.alt { background: #C37408; }
+    .btn.ghost { background: #fff; color: #5A3A2E; }
+    .btn:disabled { opacity: .45; cursor: default; }
+    .nights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+    .night { border: 2px solid #5A3A2E; border-radius: 12px; background: #fde3ea; padding: 8px 4px; cursor: pointer; font: 700 13px Inter, system-ui, sans-serif; color: #4a2f25; }
+    .night small { display: block; font-weight: 400; color: #C37408; letter-spacing: 2px; }
+    .night:disabled { opacity: .4; cursor: default; }
+    .stars { font-size: clamp(28px, 5vw, 44px); letter-spacing: 6px; color: #f6b93b; margin: 2px 0; text-shadow: 0 2px 0 #5A3A2E; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
+    .stats div { background: #fde3ea; border-radius: 10px; padding: 6px 2px; font-size: 11px; }
+    .stats b { display: block; font-size: 18px; color: #0857C3; }
+    .hint { background: #fff1c2; border: 2px dashed #C37408; border-radius: 12px; padding: 8px 10px; font-size: 13px; }
+    .shop { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px; text-align: left; max-height: 52vh; overflow: auto; }
+    @media (max-width: 560px) { .shop { grid-template-columns: 1fr; } }
+    .item { display: flex; align-items: center; gap: 10px; background: #fde3ea; border-radius: 12px; padding: 7px 10px; }
+    .item .ic { font-size: 22px; }
+    .item .tx { flex: 1; font-size: 11.5px; line-height: 1.3; }
+    .item .tx b { display: block; font-size: 14px; }
+    .item .btn { padding: 7px 10px; font-size: 13px; }
+    .toast { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: rgba(4,42,97,.92); padding: 8px 14px; border-radius: 10px; font-size: 13px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+    .toast.on { opacity: 1; }
+    .cos { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 8px; font-size: 11px; color: #8a6d62; align-items: center; }
+    .cos button { border: 2px solid #5A3A2E; border-radius: 999px; background: #fff; padding: 3px 9px; font: 700 11px Inter, system-ui, sans-serif; color: #4a2f25; cursor: pointer; }
+    .cos button.on { background: #71C5E8; }
+    .cos button:disabled { opacity: .45; cursor: default; }
+    .credit { font-size: 10.5px; color: #8a6d62; margin-top: 8px; }
+
+    .rotate { display: none; position: fixed; inset: 0; z-index: 20; background: #042A61; align-items: center; justify-content: center; flex-direction: column; gap: 14px; text-align: center; padding: 24px; font-size: 18px; font-weight: 700; }
+    .rotate span { font-size: 54px; animation: tilt 1.6s ease-in-out infinite; }
+    @keyframes tilt { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+    @media (pointer: coarse) and (orientation: portrait) { .rotate { display: flex; } }
+
+    html.is-full, html.is-full body { overflow: hidden; }
+    html.is-full body { padding: 0; gap: 0; background: #000; }
+    html.is-full .stage { width: min(100vw, calc(100dvh * 16 / 9)); }
+    html.is-full canvas { border-radius: 0; border: 0; box-shadow: none; }
+    html.is-full .panel { border-radius: 0; }
+    html.is-full .keys, html.is-full .top .name, html.is-full .top a { display: none; }
+    html.is-full .top { position: fixed; z-index: 6; top: max(6px, env(safe-area-inset-top)); right: max(6px, env(safe-area-inset-right)); width: auto; opacity: .8; }
+    html.is-full .full-btn .lbl { display: none; }
+    @media (pointer: coarse) { .full-btn .lbl { display: none; } .keys { display: none; } body { gap: 4px; padding: 4px; } }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <a href="../">&larr; Gate</a>
+    <span class="name">Dinner Dudu</span>
+    <div class="tools">
+      <button type="button" id="btn-pause" aria-label="Jeda">&#x23F8;</button>
+      <button type="button" id="btn-music" aria-label="Musik">&#x1F3B5;</button>
+      <button type="button" id="btn-sound" aria-label="Suara">&#x1F50A;</button>
+      <button type="button" id="btn-full" class="full-btn" aria-label="Layar penuh"><span class="ico">&#x26F6;</span><span class="lbl">Layar penuh</span></button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <canvas id="game" width="1920" height="1080" tabindex="0" aria-label="Game Dinner Dudu"></canvas>
+
+    <div class="panel" id="p-title">
+      <div class="card">
+        <h1>Dinner Dudu</h1>
+        <p>Bubu masak di warung tenda, kamu jadi <b>Dudu</b> yang melayani tamu.</p>
+        <p>Seret tamu ke meja kosong. Ketuk meja untuk catat pesanan, bawa tiket ke Bubu, ambil makanan yang sudah siap, lalu antar dan tagih bayarannya. Ikuti panah berwarna kalau bingung.</p>
+        <div class="nights" id="nights"></div>
+        <div class="row">
+          <button type="button" class="btn alt" id="btn-endless">Mode Tanpa Batas</button>
+          <button type="button" class="btn ghost" id="btn-reset">Hapus progres</button>
+        </div>
+        <div class="cos" id="cos"></div>
+        <p class="credit">Karakter Bubu &amp; Dudu, Peach &amp; Goma: karya fan art aslinya. Game fan non-komersial oleh Saltfarmer.</p>
+      </div>
+    </div>
+
+    <div class="panel" id="p-end" hidden>
+      <div class="card">
+        <h2 id="end-title">Warung tutup!</h2>
+        <div class="stars" id="end-stars">&#9733;&#9733;&#9733;</div>
+        <div class="stats">
+          <div><b id="st-coins">0</b>Koin</div>
+          <div><b id="st-served">0</b>Tamu puas</div>
+          <div><b id="st-angry">0</b>Tamu marah</div>
+          <div><b id="st-combo">0</b>Kombo terbaik</div>
+        </div>
+        <div class="hint" id="end-hint" hidden></div>
+        <div class="row">
+          <button type="button" class="btn" id="btn-next">Lanjut</button>
+          <button type="button" class="btn ghost" id="btn-retry">Ulangi malam ini</button>
+          <button type="button" class="btn alt" id="btn-share">Bagikan skor</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="p-shop" hidden>
+      <div class="card">
+        <h2>Belanja perlengkapan</h2>
+        <p>Tabungan: <b id="bank">0</b> koin</p>
+        <div class="shop" id="shop"></div>
+        <div class="row">
+          <button type="button" class="btn" id="btn-start">Buka warung</button>
+          <button type="button" class="btn ghost" id="btn-home">Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="p-pause" hidden>
+      <div class="card">
+        <h2>Istirahat dulu</h2>
+        <div class="row">
+          <button type="button" class="btn" id="btn-resume">Lanjut main</button>
+          <button type="button" class="btn ghost" id="btn-quit">Keluar ke menu</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <p class="keys"><b>Seret</b> tamu atau piring ke meja (atau ketuk lalu ketuk) &middot; ketuk yang salah = mulai ulang &middot; antre 3 tujuan &middot; <b>P</b> jeda &middot; <b>M</b> suara &middot; <b>F</b> layar penuh</p>
+  <div class="rotate"><span>&#x1F4F1;</span>Putar HP kamu ke mode landscape untuk main Dinner Dudu</div>
+
+  <script src="game.js?v=4"></script>
+</body>
+</html>
