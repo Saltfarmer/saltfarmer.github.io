@@ -1,4 +1,4 @@
-/* Saltfarmer Arcade: the game menu. Every game (Last Hit Trainer, Bubu Copter, Bubu Adventure) has its own page.
+/* Saltfarmer Arcade: the game menu. Every game (Last Hit Trainer, Bubu Copter, Dinner Dudu, Barista, Bubu Adventure) has its own page.
    Loaded on demand by easter.js (arrow code, 5 logo clicks, or the 404 page).
    No dependencies, no network, scores stay in this browser (localStorage). */
 (function () {
@@ -107,6 +107,7 @@
       { id: 'lasthit', name: '⚔️ Last Hit Trainer', desc: 'A Dota-style mid lane. Pick Radiant or Dire, last hit and deny with right-click, pull creep aggro, and out-farm the enemy mid.', href: '/lasthit/', bestKey: 'bw-arcade-lasthit' },
       { id: 'copter', name: '🚁 Bubu Copter', desc: 'Flappy-style flying. Tap to keep Bubu’s little helicopter in the air and slip through the candy poles.', href: '/copter/', bestKey: 'bw-arcade-copter' },
       { id: 'diner', name: '🍜 Dinner Dudu', desc: 'Jadi Dudu si pelayan warung tenda: dudukkan tamu, catat pesanan, antar masakan Bubu, dan tagih sebelum mereka marah.', href: '/diner/', bestKey: 'bw-arcade-diner' },
+      { id: 'barista', name: '☕ Barista', desc: 'Racik kopi sesuai pesanan, dari kopi sachet warkop sampai es kopi susu gula aren. Satu pelanggan satu pesanan, plus fakta kopi Indonesia.', href: '/barista/', bestKey: 'bw-arcade-barista' },
       { id: 'bubu', name: '🐼 Bubu Adventure', desc: 'A 3-level platformer. Throw stones, kick, and jump on the Dudu monsters, then face the boss.', href: '/bubu/' }
     ].forEach(function (g) {
       var best = g.bestKey ? getBest(g.id) : g.href ? (function () { try { var b = JSON.parse(localStorage.getItem('bubu-best') || 'null'); return b && b.score ? b.score : 0; } catch (e) { return 0; } })() : getBest(g.id);

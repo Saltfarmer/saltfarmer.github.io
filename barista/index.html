@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<!-- Google Analytics (GA4) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-DH75J2S4ZF"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-DH75J2S4ZF');
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#042A61">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="Barista: racik kopi sesuai pesanan, dari kopi sachet warkop sampai es kopi susu gula aren, sambil belajar fakta kopi Indonesia.">
+<link rel="canonical" href="https://saltfarmer.github.io/barista/">
+<meta property="og:title" content="Barista | Saltfarmer">
+<meta property="og:description" content="Racik kopi sesuai pesanan, satu pelanggan satu pesanan. Berapa bintang yang bisa kamu kumpulkan?">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://saltfarmer.github.io/barista/">
+<meta property="og:site_name" content="Saltfarmer">
+<meta property="og:image" content="https://saltfarmer.github.io/img/og-gate.png">
+<meta name="twitter:card" content="summary_large_image">
+<title>Barista | Saltfarmer</title>
+<link rel="icon" href="../img/favicon.png" type="image/png" sizes="48x48">
+<link rel="stylesheet" href="css/barista.css?v=2">
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <!-- scene -->
+    <div id="wall"></div>
+    <img id="window" class="px" alt="">
+    <img id="shelf" src="img/bg/shelf.webp" alt="">
+    <img id="lamp" src="img/bg/light.webp" alt="">
+    <img id="walldeco" src="img/bg/walldeco.webp" alt="">
+    <img id="barista" class="px" src="img/people/customer_01.png" alt="Barista">
+    <img id="emote" class="px hidden" alt="">
+
+    <!-- customer + order note -->
+    <div id="customer" class="hidden">
+      <div id="custFrame"><img id="custImg" class="px" alt=""></div>
+      <div id="custName"></div>
+      <div id="patience"><div id="patienceBar"></div></div>
+    </div>
+    <div id="note" class="hidden">
+      <div id="noteGreet"></div>
+      <div id="noteText"></div>
+      <div id="notePrice"></div>
+    </div>
+
+    <!-- counter -->
+    <div id="counterTop"></div>
+    <div id="counter">
+      <div id="work">
+        <div id="cupArea">
+          <img id="cupImg" class="px hidden" alt="">
+          <div id="cupEmpty">Pilih cangkir</div>
+          <div id="gauge"><div id="gaugeFill"></div></div>
+        </div>
+        <div id="contents"></div>
+        <div id="workBtns">
+          <button id="btnTrash" class="small">Buang</button>
+          <button id="btnServe" class="primary">Sajikan</button>
+        </div>
+      </div>
+      <div id="tools"></div>
+    </div>
+
+    <img id="tipsjar" src="img/bg/tips.webp" alt="">
+
+    <!-- HUD -->
+    <div id="hud">
+      <a id="hudGate" class="hudBtn" href="../" title="Kembali ke Gate">&larr; Gate</a>
+      <span id="hudShift"></span>
+      <span id="hudStars"></span>
+      <span id="hudMoney"></span>
+      <button id="btnMusic" class="hudBtn" title="Musik">Musik</button>
+      <button id="btnSfx" class="hudBtn" title="Suara">Suara</button>
+      <button id="btnFull" class="hudBtn" title="Layar penuh">⛶</button>
+    </div>
+
+    <!-- popovers -->
+    <div id="picker" class="hidden"><div id="pickerTitle"></div><div id="pickerItems"></div></div>
+    <div id="toast" class="hidden"></div>
+
+    <!-- overlays -->
+    <div id="title" class="overlay">
+      <div class="card">
+        <h1>Barista</h1>
+        <p class="sub">Racik kopi sesuai pesanan. Satu pelanggan, satu pesanan, santai saja.</p>
+        <div class="row">
+          <button id="btnStart" class="primary big">Mulai shift</button>
+          <button id="btnHow" class="big">Cara main</button>
+          <button id="btnCredits" class="big">Kredit</button>
+        </div>
+        <p id="best" class="sub"></p>
+        <p class="sub"><a class="gate" href="../">&larr; Kembali ke Gate</a></p>
+      </div>
+    </div>
+    <div id="how" class="overlay hidden"><div class="card scroll">
+      <h2>Cara main</h2>
+      <ol>
+        <li>Baca catatan pesanan pelanggan.</li>
+        <li>Pilih cangkir yang tepat: demitasse untuk espresso, gelas belimbing untuk tubruk, gelas es untuk minuman dingin.</li>
+        <li>Masukkan bahan: tekan <b>Moka</b> untuk 1 shot espresso (30 ml), sachet, bubuk kopi, matcha, atau cokelat.</li>
+        <li><b>Tahan</b> Termos atau Susu untuk menuang. Lihat jumlah ml di samping cangkir.</li>
+        <li>Tambah gula atau gula aren sesuai pesanan, es untuk minuman dingin, lalu <b>Aduk</b>.</li>
+        <li>Tekan <b>Sajikan</b>. Nilai 1 sampai 3 bintang, lalu baca fakta kopinya.</li>
+      </ol>
+      <p class="sub">Salah racik? Tekan <b>Buang</b> dan mulai lagi. Resep lengkap muncul di kartu hasil.</p>
+      <button class="primary close">Oke</button>
+    </div></div>
+    <div id="credits" class="overlay hidden"><div class="card scroll">
+      <h2>Kredit</h2>
+      <ul class="credits">
+        <li><b>Latar kafe</b>: ODDBLOT (Rebecca H), Basic Coffee Shop</li>
+        <li><b>Potret barista &amp; pelanggan</b>: Batareya, Pixel-art Retro Portraits Human Pack</li>
+        <li><b>Moka pot</b>: toffeecraft, Cafe Items</li>
+        <li><b>Sprite warkop, musik lofi, efek suara</b>: dibuat khusus untuk Barista</li>
+        <li><b>Suasana bar &amp; suara moka pot</b>: BigSoundBank (ID 0480, 2747)</li>
+        <li><b>Font</b>: Caveat, Patrick Hand, Inter (SIL Open Font License 1.1)</li>
+        <li><b>Harga</b>: menu publik Kopi Kenangan, Point Coffee, Fore Coffee, warkop</li>
+        <li><b>Fakta kopi</b>: Tempo, kumparan, Indonesia.travel, GNFI, GoodStats</li>
+      </ul>
+      <p class="sub">Nama merek sachet adalah parodi. Fireships, Lawak, Liong Moon, XYZ, dan Good Evening tidak terkait merek asli mana pun.</p>
+      <button class="primary close">Tutup</button>
+    </div></div>
+    <div id="result" class="overlay hidden"><div class="card">
+      <div id="resTop"><img id="resDrink" class="px" alt=""><div><div id="resStars"></div><div id="resPay"></div></div></div>
+      <ul id="resNotes"></ul>
+      <div id="resRecipe"></div>
+      <div id="fact"><div class="factHead">Fakta kopi</div><div id="factText"></div></div>
+      <button id="btnNext" class="primary">Pelanggan berikutnya</button>
+    </div></div>
+    <div id="end" class="overlay hidden"><div class="card">
+      <h2>Shift selesai!</h2>
+      <p id="endStars" class="big"></p>
+      <p id="endMoney"></p>
+      <p id="endBest" class="sub"></p>
+      <div class="row">
+        <button id="btnAgain" class="primary big">Shift lagi</button>
+        <button id="btnHome" class="big">Menu</button>
+      </div>
+    </div></div>
+  </div>
+</div>
+<script src="js/data.js?v=2"></script>
+<script src="js/game.js?v=2"></script>
+</body>
+</html>
