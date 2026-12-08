@@ -25,7 +25,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <title>Barista | Saltfarmer</title>
 <link rel="icon" href="../img/favicon.png" type="image/png" sizes="48x48">
-<link rel="stylesheet" href="css/barista.css?v=2">
+<link rel="stylesheet" href="css/barista.css?v=3">
 </head>
 <body>
 <div id="wrap">
@@ -45,6 +45,10 @@
       <div id="custName"></div>
       <div id="patience"><div id="patienceBar"></div></div>
     </div>
+    <div id="tut" class="hidden">
+      <div class="tutHead">Catatan resep <small>(tutorial)</small></div>
+      <ol id="tutSteps"></ol>
+    </div>
     <div id="note" class="hidden">
       <div id="noteGreet"></div>
       <div id="noteText"></div>
@@ -56,9 +60,16 @@
     <div id="counter">
       <div id="work">
         <div id="cupArea">
-          <img id="cupImg" class="px hidden" alt="">
+          <div id="cupWrap" class="hidden">
+            <img id="cupImg" class="px" alt="">
+            <div id="liquid"></div>
+            <div id="iceLayer"></div>
+            <div id="stream"></div>
+            <img id="vessel" class="px" alt="">
+          </div>
           <div id="cupEmpty">Pilih cangkir</div>
-          <div id="gauge"><div id="gaugeFill"></div></div>
+          <div id="gauge"><div id="gaugeFill"></div><div id="gaugeTicks"></div></div>
+          <div id="readout"></div>
         </div>
         <div id="contents"></div>
         <div id="workBtns">
@@ -96,6 +107,7 @@
           <button id="btnHow" class="big">Cara main</button>
           <button id="btnCredits" class="big">Kredit</button>
         </div>
+        <p class="sub"><button id="btnTut" class="small">Catatan resep tutorial: Nyala</button></p>
         <p id="best" class="sub"></p>
         <p class="sub"><a class="gate" href="../">&larr; Kembali ke Gate</a></p>
       </div>
@@ -106,11 +118,11 @@
         <li>Baca catatan pesanan pelanggan.</li>
         <li>Pilih cangkir yang tepat: demitasse untuk espresso, gelas belimbing untuk tubruk, gelas es untuk minuman dingin.</li>
         <li>Masukkan bahan: tekan <b>Moka</b> untuk 1 shot espresso (30 ml), sachet, bubuk kopi, matcha, atau cokelat.</li>
-        <li><b>Tahan</b> Termos atau Susu untuk menuang. Lihat jumlah ml di samping cangkir.</li>
+        <li><b>Ketuk</b> Termos atau Susu untuk menuang tepat 10 ml. <b>Tahan</b> untuk menuang terus. Angka ml muncul di cangkir, dan garis di samping cangkir menandai tiap 50 ml.</li>
         <li>Tambah gula atau gula aren sesuai pesanan, es untuk minuman dingin, lalu <b>Aduk</b>.</li>
         <li>Tekan <b>Sajikan</b>. Nilai 1 sampai 3 bintang, lalu baca fakta kopinya.</li>
       </ol>
-      <p class="sub">Salah racik? Tekan <b>Buang</b> dan mulai lagi. Resep lengkap muncul di kartu hasil.</p>
+      <p class="sub">4 pelanggan pertama tiap shift punya <b>catatan resep</b> di dinding dan tidak buru-buru. Salah racik? Tekan <b>Buang</b> dan mulai lagi. Resep lengkap ada di <b>Buku resep</b> dan di kartu hasil.</p>
       <button class="primary close">Oke</button>
     </div></div>
     <div id="credits" class="overlay hidden"><div class="card scroll">
@@ -123,7 +135,7 @@
         <li><b>Suasana bar &amp; suara moka pot</b>: BigSoundBank (ID 0480, 2747)</li>
         <li><b>Font</b>: Caveat, Patrick Hand, Inter (SIL Open Font License 1.1)</li>
         <li><b>Harga</b>: menu publik Kopi Kenangan, Point Coffee, Fore Coffee, warkop</li>
-        <li><b>Fakta kopi</b>: Tempo, kumparan, Indonesia.travel, GNFI, GoodStats</li>
+        <li><b>Fakta kopi</b>: Tempo, kumparan, Antara, Indonesia.travel, GNFI, GoodStats, CNN Indonesia, Wikipedia</li>
       </ul>
       <p class="sub">Nama merek sachet adalah parodi. Fireships, Lawak, Liong Moon, XYZ, dan Good Evening tidak terkait merek asli mana pun.</p>
       <button class="primary close">Tutup</button>
@@ -147,7 +159,7 @@
     </div></div>
   </div>
 </div>
-<script src="js/data.js?v=2"></script>
-<script src="js/game.js?v=2"></script>
+<script src="js/data.js?v=3"></script>
+<script src="js/game.js?v=3"></script>
 </body>
 </html>

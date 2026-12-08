@@ -1,13 +1,11 @@
-# Barista: changed files for saltfarmer.github.io (6 Dec 2026)
+# Barista v2: changed files for saltfarmer.github.io (8 Dec 2026)
 
-Copy over the repo root. Nothing to delete.
+Copy over the repo root. Nothing to delete. Only `barista/` changed since v1; the gate files from v1 stay as they are.
 
 | Path | Change |
 | --- | --- |
-| `barista/` | New game page (index.html, css, js, img, audio, fonts, CREDITS.md) |
-| `js/arcade.js` | New "☕ Barista" card in the arcade menu, best score from `bw-arcade-barista` |
-| `js/easter.js` | arcade.js cache-bust `?v=20261206` |
-| `index.html`, `404.html` | easter.js cache-bust `?v=20261206` (only change) |
-| `sitemap.xml` | Added `/barista/` |
-
-Barista uses the gate's own `fonts/inter-Regular.woff` and `fonts/inter-Bold.woff`, plus `img/favicon.png` and `img/og-gate.png`.
+| `barista/index.html` | Tutorial note, pour layers, tutorial toggle, cache-bust `?v=3` |
+| `barista/css/barista.css` | Animations (press, wiggle, shake, slide, pop), pouring stream, tutorial note, recipe-book table |
+| `barista/js/game.js` | Tap = 10 ml / hold to pour, pour animation, liquid level in cup, tutorial for customers 1–4, new recipe book |
+| `barista/js/data.js` | 28 new coffee facts (62 total) |
+| `barista/CREDITS.md` | Fact sources |

@@ -17,7 +17,14 @@
   }
   var ICON = { dawn: '🌅', day: '☀️', dusk: '🌇', night: '🌙' };
   var clock = $('clock');
-  function tickClock() { var j = jakarta(); clock.textContent = ICON[j.phase] + ' ' + j.text + ' in Jakarta'; return j; }
+  var WX = { kind: 'clear', cover: 0, rain: 0, wind: 8, temp: null, live: false };
+  var WX_ICON = { partly: '\u26C5', cloudy: '\u2601\uFE0F', fog: '\uD83C\uDF2B\uFE0F', drizzle: '\uD83C\uDF26\uFE0F', rain: '\uD83C\uDF27\uFE0F', heavy: '\uD83C\uDF27\uFE0F', storm: '\u26C8\uFE0F', snow: '\u2744\uFE0F' };
+  function tickClock() {
+    var j = jakarta(), icon = WX_ICON[WX.kind] || ICON[j.phase];
+    clock.textContent = icon + ' ' + j.text + (WX.temp != null ? ' \u00B7 ' + Math.round(WX.temp) + '\u00B0C' : '') + ' in Jakarta';
+    clock.title = 'Jakarta time' + (WX.live ? ' \u00B7 live weather: ' + WX.kind + ' (Open-Meteo)' : WX.kind !== 'clear' ? ' \u00B7 weather preview: ' + WX.kind : '');
+    return j;
+  }
   var now = tickClock();
   setInterval(function () { now = tickClock(); }, 20000);
 
@@ -44,17 +51,20 @@
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     // moon (or sun in the day)
     var small = W < 600, mx = (small ? W * 0.86 : W * 0.82) - par.x * 0.3, my = (small ? 96 : H * 0.2) - par.y * 0.3;
+    ctx.globalAlpha = 1 - WX.cover / 100 * 0.85;           // clouds hide the moon/sun
     if (now.phase === 'day') { ctx.fillStyle = 'rgba(255,236,170,.15)'; ctx.beginPath(); ctx.arc(mx, my, small ? 44 : 70, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,236,170,.9)'; ctx.beginPath(); ctx.arc(mx, my, small ? 22 : 34, 0, 7); ctx.fill(); }
     else { var hr = small ? 40 : 64, hg = ctx.createRadialGradient(mx, my, 0, mx, my, hr); hg.addColorStop(0, 'rgba(255,246,201,.16)'); hg.addColorStop(1, 'rgba(255,246,201,0)'); ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(mx, my, hr, 0, 7); ctx.fill(); var mc = moon(small ? 18 : 26); ctx.drawImage(mc, mx - mc.width / 2, my - mc.height / 2); }
+    ctx.globalAlpha = 1;
     // stars with parallax + twinkle
     var near = [];
     for (var i = 0; i < stars.length; i++) {
       var st = stars[i], x = st.x - par.x * st.z, y = st.y - par.y * st.z;
-      var a = (0.55 + 0.45 * Math.sin(t / 900 * st.z + st.p)) * s[3];
+      var a = (0.55 + 0.45 * Math.sin(t / 900 * st.z + st.p)) * s[3] * (1 - WX.cover / 100 * 0.85);
       ctx.fillStyle = 'rgba(255,255,255,' + a.toFixed(3) + ')';
       ctx.beginPath(); ctx.arc(x, y, st.r * st.z + 0.2, 0, 7); ctx.fill();
       if (ptr.on) { var d = Math.hypot(x - ptr.x, y - ptr.y); if (d < 160) near.push([x, y, d]); }
     }
+    drawClouds(t); drawFog(t);
     // constellation: cursor to nearby stars, and nearby stars to each other
     if (near.length) {
       ctx.lineWidth = 1;
@@ -80,7 +90,111 @@
     // click sparks and ripples
     ripples = ripples.filter(function (r) { r.r += 3; r.a -= 0.025; ctx.strokeStyle = 'rgba(113,197,232,' + Math.max(0, r.a) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, 7); ctx.stroke(); return r.a > 0; });
     sparks = sparks.filter(function (p) { p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.a -= 0.02; ctx.fillStyle = 'rgba(' + p.c + ',' + Math.max(0, p.a) + ')'; ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); return p.a > 0; });
+    drawPrecip(t); drawLightning(t);
   }
+  /* ================= weather in Jakarta (live, Open-Meteo: free, no key) ================= */
+  // WMO weather code -> what the sky shows
+  function fromCode(c) {
+    if (c === 0) return ['clear', 0];
+    if (c === 1) return ['partly', 25]; if (c === 2) return ['partly', 50]; if (c === 3) return ['cloudy', 90];
+    if (c === 45 || c === 48) return ['fog', 70];
+    if (c >= 51 && c <= 57) return ['drizzle', 85];
+    if (c === 61 || c === 80) return ['rain', 90]; if (c === 63 || c === 81) return ['rain', 95];
+    if (c === 65 || c === 66 || c === 67 || c === 82) return ['heavy', 100];
+    if (c >= 95) return ['storm', 100];
+    if ((c >= 71 && c <= 77) || c === 85 || c === 86) return ['snow', 90];
+    return ['cloudy', 80];
+  }
+  var RAIN = { drizzle: 0.25, rain: 0.6, heavy: 1, storm: 1 };
+  function setWeather(kind, cover, wind, temp, live) {
+    WX.kind = kind; WX.cover = cover; WX.rain = RAIN[kind] || 0; WX.wind = wind == null ? 8 : wind;
+    WX.temp = temp == null ? null : temp; WX.live = !!live;
+    clouds = []; drops = []; now = tickClock();
+    if (RM) draw(0);
+  }
+  var WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=-6.2088&longitude=106.8456&current=temperature_2m,weather_code,cloud_cover,wind_speed_10m&timezone=Asia%2FJakarta';
+  function applyLive(c) { var k = fromCode(c.weather_code); setWeather(k[0], Math.max(k[1], c.cloud_cover || 0) * (k[0] === 'clear' ? 0.3 : 1), c.wind_speed_10m, c.temperature_2m, true); }
+  function loadWeather() {
+    var cached = null;
+    try { cached = JSON.parse(localStorage.getItem('gate-weather') || 'null'); } catch (e) {}
+    if (cached && Date.now() - cached.t < 15 * 60 * 1000) { applyLive(cached.c); return; }
+    fetch(WX_URL).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+      if (!d || !d.current) return;
+      try { localStorage.setItem('gate-weather', JSON.stringify({ t: Date.now(), c: d.current })); } catch (e) {}
+      if (!forced) applyLive(d.current);
+    }).catch(function () {});              // offline or blocked: keep the plain sky
+  }
+  var forced = (location.search.match(/[?&]weather=([a-z]+)/) || [])[1];
+  var PRESET = { clear: 0, partly: 40, cloudy: 90, fog: 70, drizzle: 85, rain: 95, heavy: 100, storm: 100, snow: 90 };
+  function preview(kind) { forced = kind; setWeather(kind, PRESET[kind], kind === 'storm' ? 30 : 12, null, false); }
+  function goLive() { forced = null; try { localStorage.removeItem('gate-weather'); } catch (e) {} setWeather('clear', 0, 8, null, false); loadWeather(); }
+
+  var clouds = [], drops = [], flash = 0, nextBolt = 0, bolt = null, lastT = 0, cloudImg = {};
+  function cloudSprite(dark) {
+    var key = dark ? 'd' : 'l'; if (cloudImg[key]) return cloudImg[key];
+    var c = doc.createElement('canvas'); c.width = 360; c.height = 150; var g = c.getContext('2d');
+    [[90, 95, 55], [150, 70, 70], [220, 85, 60], [270, 100, 45], [180, 105, 60]].forEach(function (b) {
+      var rg = g.createRadialGradient(b[0], b[1], 0, b[0], b[1], b[2]);
+      rg.addColorStop(0, dark ? 'rgba(70,82,108,.9)' : 'rgba(255,255,255,.85)'); rg.addColorStop(1, dark ? 'rgba(70,82,108,0)' : 'rgba(255,255,255,0)');
+      g.fillStyle = rg; g.beginPath(); g.arc(b[0], b[1], b[2], 0, 7); g.fill();
+    });
+    return (cloudImg[key] = c);
+  }
+  function drawClouds(t) {
+    if (WX.cover < 5) return;
+    var want = Math.round(WX.cover / 9) + (WX.rain ? 3 : 0);
+    while (clouds.length < want) clouds.push({ x: Math.random() * (W + 400) - 200, y: Math.random() * H * 0.5 - 40, s: 0.8 + Math.random() * 1.4, v: 4 + Math.random() * 10 });
+    var dark = WX.rain > 0 || WX.cover > 85 || now.phase === 'night' || now.phase === 'dusk';
+    var img = cloudSprite(dark), alpha = (now.phase === 'day' ? 0.8 : 0.62) * (0.5 + WX.cover / 150), dt = lastT ? Math.min(0.05, (t - lastT) / 1000) : 0;
+    clouds.forEach(function (c) {
+      c.x += (c.v + WX.wind * 0.6) * dt; if (c.x > W + 200) { c.x = -360 * c.s; c.y = Math.random() * H * 0.5 - 40; }
+      ctx.globalAlpha = alpha; ctx.drawImage(img, c.x - par.x * 0.15, c.y, 360 * c.s, 150 * c.s);
+    });
+    ctx.globalAlpha = 1;
+    if (WX.cover > 80) { ctx.fillStyle = 'rgba(40,50,70,' + ((WX.cover - 80) / 100).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }   // overcast gloom
+  }
+  function drawFog(t) {
+    if (WX.kind !== 'fog') return;
+    for (var i = 0; i < 3; i++) {
+      var y = H * (0.45 + i * 0.18), x = ((t / 60 * (i + 1)) % (W + 600)) - 300;
+      var g = ctx.createRadialGradient(x, y, 0, x, y, W * 0.6);
+      g.addColorStop(0, 'rgba(214,239,251,.22)'); g.addColorStop(1, 'rgba(214,239,251,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }
+  }
+  function drawPrecip(t) {
+    var dt = lastT ? Math.min(0.05, (t - lastT) / 1000) : 0.016; lastT = t;
+    if (!WX.rain && WX.kind !== 'snow') return;
+    var snow = WX.kind === 'snow', want = Math.round((snow ? 160 : WX.rain * 380) * Math.min(1.4, W / 1300));
+    var slant = Math.min(0.45, WX.wind / 70);
+    while (drops.length < want) drops.push({ x: Math.random() * (W + 200) - 100, y: Math.random() * H, l: 8 + Math.random() * (WX.kind === 'drizzle' ? 6 : 16), v: snow ? 40 + Math.random() * 50 : (WX.kind === 'drizzle' ? 380 : 700) + Math.random() * 400, p: Math.random() * 6.28 });
+    if (drops.length > want) drops.length = want;
+    ctx.strokeStyle = 'rgba(200,222,255,' + (WX.kind === 'drizzle' ? 0.35 : 0.5) + ')'; ctx.lineWidth = WX.kind === 'heavy' || WX.kind === 'storm' ? 1.4 : 1;
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    ctx.beginPath();
+    drops.forEach(function (d) {
+      d.y += d.v * dt; d.x += (snow ? Math.sin(t / 700 + d.p) * 18 : d.v * slant) * dt;
+      if (d.y > H + 20) { d.y = -20; d.x = Math.random() * (W + 200) - 100; }
+      if (snow) { ctx.moveTo(d.x + 2, d.y); ctx.arc(d.x, d.y, 1.6 + (d.p % 1.2), 0, 7); }
+      else { ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - d.l * slant, d.y - d.l); }
+    });
+    if (snow) ctx.fill(); else ctx.stroke();
+  }
+  function drawLightning(t) {
+    if (WX.kind !== 'storm') return;
+    if (!nextBolt) nextBolt = t + 3000;
+    if (t > nextBolt) {
+      flash = 1; nextBolt = t + 5000 + Math.random() * 9000;
+      var x = W * (0.15 + Math.random() * 0.7), y = 0; bolt = [[x, y]];
+      while (y < H * 0.6) { x += (Math.random() - 0.5) * 70; y += 30 + Math.random() * 40; bolt.push([x, y]); }
+    }
+    if (flash > 0) {
+      ctx.fillStyle = 'rgba(230,240,255,' + (flash * 0.35).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H);
+      if (bolt && flash > 0.4) { ctx.strokeStyle = 'rgba(255,255,255,' + flash + ')'; ctx.lineWidth = 2.5; ctx.beginPath(); bolt.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.stroke(); }
+      flash -= 0.04;
+    }
+  }
+
   // crescent moon drawn once on its own canvas, so the cut-out is truly transparent
   var moonCache = {};
   function moon(r) {
@@ -109,12 +223,14 @@
     if (TOUCH) { ptr.x = e.clientX; ptr.y = e.clientY; ptr.on = true; clearTimeout(burst.t); burst.t = setTimeout(function () { ptr.on = false; }, 1500); }
   });
   resize();
+  if (forced && PRESET[forced] != null) preview(forced); else loadWeather();
+  setInterval(function () { if (!forced) loadWeather(); }, 15 * 60 * 1000);
   if (!RM) {
     var nextShot = 2500;
     (function loop(t) {
       var tx = ptr.on ? (ptr.x - W / 2) / W * 30 : 0, ty = ptr.on ? (ptr.y - H / 2) / H * 20 : 0;
       par.x += (tx - par.x) * 0.05; par.y += (ty - par.y) * 0.05;
-      if (t > nextShot) { shoot(); nextShot = t + 4000 + Math.random() * 6000; }
+      if (t > nextShot) { if (WX.cover < 60 && !WX.rain) shoot(); nextShot = t + 4000 + Math.random() * 6000; }
       draw(t); requestAnimationFrame(loop);
     })(0);
   }
@@ -194,7 +310,10 @@
     l: { src: 'diner/sprites/dudu-side-l.webp', w: 110, h: 150, n: 6, ms: 110 },
     idle: { src: 'diner/sprites/dudu-walk-front.webp', w: 113, h: 150, n: 8, ms: 110 },
     dance: { src: 'diner/sprites/dudu-dance.webp', w: 155, h: 150, n: 10, ms: 70 },
-    clap: { src: 'diner/sprites/dudu-clap.webp', w: 127, h: 150, n: 12, ms: 90 }
+    clap: { src: 'diner/sprites/dudu-clap.webp', w: 127, h: 150, n: 12, ms: 90 },
+    pick: { src: 'img/dudu-pick.webp', w: 176, h: 150, n: 16, ms: 160 },      // held by chopsticks (they enter from the left edge)
+    sad: { src: 'diner/sprites/dudu-sad.webp', w: 124, h: 150, n: 12, ms: 90 },
+    happy: { src: 'diner/sprites/dudu-happy.webp', w: 144, h: 150, n: 7, ms: 90 }
   };
   var walker = $('walker'), dudu = $('dudu'), bubble = $('bubble');
   var DH = TOUCH || win.innerWidth < 600 ? 62 : 84;
@@ -217,7 +336,47 @@
     say(TIPS[Math.floor(Math.random() * TIPS.length)], 2400);
     var r = walker.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + 10);
   }
-  walker.addEventListener('click', poke);
+  // Pick Dudu up: press on him and drag (chopsticks hold him from the left), let go to drop or fling him.
+  // A quick tap without dragging still makes him dance.
+  var GROUND = 6, hold = null, lastPtr = [], dropMsg = ['Aduh! \uD83D\uDE35', 'Again! Again!', 'Pelan-pelan dong\u2026', 'I can fly?!', 'Hehe \uD83D\uDE0A'];
+  var HOLD_MSG = ['Wee! \uD83E\uDD62', 'Turunin aku! \uD83D\uDE2D', 'Where are we going?', 'Not the soup!'];
+  dd.y = 0; dd.vx = 0; dd.vy = 0;
+  function place() { walker.style.transform = 'translate(' + dd.x.toFixed(1) + 'px,' + (-dd.y).toFixed(1) + 'px)'; }
+  function grabTo(px, py) {
+    // the chopsticks' end (left edge, middle height of the sprite) follows the pointer
+    dd.x = Math.max(-20, Math.min(win.innerWidth - 40, px));
+    dd.y = Math.max(0, (win.innerHeight - GROUND) - (py + DH * 0.5));
+    place();
+  }
+  walker.style.touchAction = 'none';
+  walker.addEventListener('pointerdown', function (e) {
+    if (RM || e.button > 0) return;
+    e.preventDefault();
+    try { walker.setPointerCapture(e.pointerId); } catch (er) {}
+    hold = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), up: false };
+    lastPtr = [[e.clientX, e.clientY, performance.now()]];
+  });
+  walker.addEventListener('pointermove', function (e) {
+    if (!hold || e.pointerId !== hold.id) return;
+    lastPtr.push([e.clientX, e.clientY, performance.now()]); if (lastPtr.length > 6) lastPtr.shift();
+    if (!hold.up && (Math.hypot(e.clientX - hold.x0, e.clientY - hold.y0) > 6 || performance.now() - hold.t0 > 260)) {
+      hold.up = true; dd.mode = 'held'; walker.classList.add('held'); pose('pick');
+      say(HOLD_MSG[Math.floor(Math.random() * HOLD_MSG.length)], 1600);
+    }
+    if (hold.up) grabTo(e.clientX, e.clientY);
+  });
+  function release(e, cancel) {
+    if (!hold || e.pointerId !== hold.id) return;
+    var h = hold; hold = null; walker.classList.remove('held');
+    if (!h.up) { if (!cancel) poke(); return; }
+    // fling: speed of the last few pointer moves
+    var a = lastPtr[0], b = lastPtr[lastPtr.length - 1], dt = Math.max(16, b[2] - a[2]) / 1000;
+    dd.vx = Math.max(-900, Math.min(900, (b[0] - a[0]) / dt * 0.6));
+    dd.vy = Math.max(-200, Math.min(900, -(b[1] - a[1]) / dt * 0.6));
+    dd.mode = 'fall'; pose('idle', true);
+  }
+  walker.addEventListener('pointerup', function (e) { release(e, false); });
+  walker.addEventListener('pointercancel', function (e) { release(e, true); });
   walker.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); poke(); } });
   if (RM) { pose('idle', true); walker.style.transform = 'translateX(40px)'; }
   else {
@@ -226,7 +385,23 @@
     (function walk(t) {
       var dt = Math.min(0.05, (t - last) / 1000); last = t;
       var maxX = Math.max(60, win.innerWidth - DH - 120);
-      if (dd.mode === 'dance' || dd.mode === 'clap') { pose(dd.mode); if (t > dd.until) { dd.mode = 'idle'; dd.until = t + 1200; } }
+      if (dd.mode === 'held') { /* the pointer moves him */ }
+      else if (dd.mode === 'fall') {
+        dd.vy -= 2400 * dt; dd.y += dd.vy * dt; dd.x += dd.vx * dt; dd.vx *= 0.985;
+        if (dd.x < 0) { dd.x = 0; dd.vx = Math.abs(dd.vx) * 0.5; }
+        if (dd.x > maxX + 60) { dd.x = maxX + 60; dd.vx = -Math.abs(dd.vx) * 0.5; }
+        if (dd.y <= 0) {
+          dd.y = 0;
+          if (dd.vy < -520) { dd.vy = -dd.vy * 0.32; }                       // one small bounce
+          else {
+            var hard = dd.vy < -300 || Math.abs(dd.vx) > 250;
+            dd.vy = 0; dd.vx = 0; dd.mode = hard ? 'sad' : 'happy'; dd.until = t + 1800;
+            say(dropMsg[Math.floor(Math.random() * dropMsg.length)], 1800);
+            var r = walker.getBoundingClientRect(); burst(r.left + r.width / 2, r.bottom - 6);
+          }
+        }
+      }
+      else if (dd.mode === 'dance' || dd.mode === 'clap' || dd.mode === 'sad' || dd.mode === 'happy') { pose(dd.mode); if (t > dd.until) { dd.mode = 'idle'; dd.until = t + 1200; } }
       else if (dd.mode === 'idle') {
         pose('idle', true);
         if (t > dd.until) { dd.target = 40 + Math.random() * maxX; dd.mode = 'walk'; }
@@ -235,7 +410,7 @@
         if (Math.abs(dx) <= step) { dd.x = dd.target; dd.mode = 'idle'; dd.until = t + 1500 + Math.random() * 3500; if (Math.random() < 0.25) say(TIPS[Math.floor(Math.random() * TIPS.length)]); }
         else { dd.x += Math.sign(dx) * step; pose(dx > 0 ? 'r' : 'l'); }
       }
-      walker.style.transform = 'translateX(' + dd.x.toFixed(1) + 'px)';
+      place();
       requestAnimationFrame(walk);
     })(last);
   }
@@ -307,6 +482,13 @@
     { k: 'linkedin', icon: 'fa-briefcase', hint: 'Connect on LinkedIn', run: function () { go('https://www.linkedin.com/in/gama-candra-tri-kartika-18b735106/'); } },
     { k: 'email', icon: 'fa-envelope', hint: 'Write me an email', run: function () { close(); email(); } },
     { k: 'music', icon: 'fa-music', hint: 'Music on / off', run: function () { close(); toggleMusic(); } },
+    { k: 'weather live', icon: 'fa-cloud-sun', hint: 'Show the real weather in Jakarta', run: function () { close(); goLive(); } },
+    { k: 'weather rain', icon: 'fa-cloud-rain', hint: 'Preview: rain', run: function () { close(); preview('rain'); } },
+    { k: 'weather storm', icon: 'fa-cloud-bolt', hint: 'Preview: thunderstorm', run: function () { close(); preview('storm'); } },
+    { k: 'weather cloudy', icon: 'fa-cloud', hint: 'Preview: cloudy', run: function () { close(); preview('cloudy'); } },
+    { k: 'weather fog', icon: 'fa-smog', hint: 'Preview: fog / haze', run: function () { close(); preview('fog'); } },
+    { k: 'weather snow', icon: 'fa-snowflake', hint: 'Preview: snow (never in Jakarta, sadly)', run: function () { close(); preview('snow'); } },
+    { k: 'weather clear', icon: 'fa-moon', hint: 'Preview: clear sky', run: function () { close(); preview('clear'); } },
     { k: 'stars', icon: 'fa-star', hint: 'Make it rain shooting stars', run: function () { close(); for (var i = 0; i < 12; i++) setTimeout(shoot, i * 160); } },
     { k: 'dudu', icon: 'fa-paw', hint: 'Make Dudu dance', run: function () { close(); poke(); } }
   ].concat(GAMES.map(function (g) {

@@ -7,4 +7,4 @@
 - Bar ambience and moka pot sound: BigSoundBank (ID 0480, 2747).
 - Fonts: Caveat, Patrick Hand, Inter. SIL Open Font License 1.1.
 - Prices: public menus of Kopi Kenangan, Point Coffee, Fore Coffee, a warkop on GrabFood.
-- Coffee facts: Tempo, kumparan, Indonesia.travel, GNFI, GoodStats.
+- Coffee facts: Tempo, kumparan, Antara, Indonesia.travel, GNFI, GoodStats, CNN Indonesia, Wikipedia (Coffee production in Indonesia).

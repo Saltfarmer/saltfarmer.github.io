@@ -146,7 +146,9 @@ main { position: relative; z-index: 5; }
 @keyframes gold { 0%, 82% { opacity: 0; margin-top: 0; } 86% { opacity: 1; } 100% { opacity: 0; margin-top: -16px; } }
 
 /* ---------- Dudu walker ---------- */
-.walker { position: fixed; left: 0; bottom: 6px; z-index: 15; cursor: pointer; will-change: transform; outline: none; }
+.walker { position: fixed; left: 0; bottom: 6px; z-index: 15; cursor: grab; will-change: transform; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+.walker.held { cursor: grabbing; z-index: 40; }
+.walker.held .spr { filter: drop-shadow(0 18px 14px rgba(0,0,0,.35)); }
 .walker:focus-visible .spr { filter: drop-shadow(0 0 6px var(--mentari)); }
 .walker .spr { filter: drop-shadow(0 6px 6px rgba(0,0,0,.35)); }
 .bubble { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%) scale(.6); transform-origin: bottom center; opacity: 0; pointer-events: none;
