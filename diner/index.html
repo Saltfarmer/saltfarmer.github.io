@@ -93,6 +93,9 @@
     .cos button { border: 2px solid #5A3A2E; border-radius: 999px; background: #fff; padding: 3px 9px; font: 700 11px Inter, system-ui, sans-serif; color: #4a2f25; cursor: pointer; }
     .cos button.on { background: #71C5E8; }
     .cos button:disabled { opacity: .45; cursor: default; }
+    .btn.big { font-size: 17px; padding: 12px 22px; background: #08C3AD; }
+    .skip { position: absolute; right: 12px; bottom: 12px; z-index: 3; padding: 7px 12px; border-radius: 10px; border: 2px solid #5A3A2E; background: #fff7f0; color: #5A3A2E; font: 700 12px Inter, system-ui, sans-serif; cursor: pointer; opacity: .85; }
+    .skip[hidden] { display: none; }
     .credit { font-size: 10.5px; color: #8a6d62; margin-top: 8px; }
 
     .rotate { display: none; position: fixed; inset: 0; z-index: 20; background: #042A61; align-items: center; justify-content: center; flex-direction: column; gap: 14px; text-align: center; padding: 24px; font-size: 18px; font-weight: 700; }
@@ -132,6 +135,9 @@
         <p>Bubu masak di warung tenda, kamu jadi <b>Dudu</b> yang melayani tamu.</p>
         <p>Seret tamu ke meja kosong. Ketuk meja untuk catat pesanan, bawa tiket ke Bubu, ambil makanan yang sudah siap, lalu antar dan tagih bayarannya. Ikuti panah berwarna kalau bingung.</p>
         <div class="nights" id="nights"></div>
+        <div class="row">
+          <button type="button" class="btn big" id="btn-learn">&#x1F446; Belajar main</button>
+        </div>
         <div class="row">
           <button type="button" class="btn alt" id="btn-endless">Mode Tanpa Batas</button>
           <button type="button" class="btn ghost" id="btn-reset">Hapus progres</button>
@@ -182,12 +188,25 @@
       </div>
     </div>
 
+    <div class="panel" id="p-lesson" hidden>
+      <div class="card">
+        <h2>Hebat! Kamu sudah bisa &#x1F389;</h2>
+        <div class="stars">&#9733;&#9733;&#9733;</div>
+        <p>Sekarang kamu siap jadi pelayan warung Bubu &amp; Dudu. Ikuti panah warna-warni kalau bingung ya!</p>
+        <div class="row">
+          <button type="button" class="btn big" id="btn-lesson-go">Main Malam 1 &#x25B6;</button>
+          <button type="button" class="btn ghost" id="btn-lesson-again">Ulangi latihan</button>
+        </div>
+      </div>
+    </div>
+
+    <button type="button" class="skip" id="btn-skip" hidden>Lewati latihan &#x23ED;</button>
     <div class="toast" id="toast"></div>
   </div>
 
   <p class="keys"><b>Seret</b> tamu atau piring ke meja (atau ketuk lalu ketuk) &middot; ketuk yang salah = mulai ulang &middot; antre 3 tujuan &middot; <b>P</b> jeda &middot; <b>M</b> suara &middot; <b>F</b> layar penuh</p>
   <div class="rotate"><span>&#x1F4F1;</span>Putar HP kamu ke mode landscape untuk main Dinner Dudu</div>
 
-  <script src="game.js?v=4"></script>
+  <script src="game.js?v=5"></script>
 </body>
 </html>

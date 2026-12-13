@@ -60,13 +60,13 @@
     { id: 'radio', icon: '\uD83D\uDCFB', name: 'Radio dangdut', desc: '+1 koin di setiap bonus kombo.', cost: 90 }
   ];
   var HINTS = [
-    'Sekali jalan ke warung: tiket otomatis diserahkan ke Bubu, sekalian ambil makanan yang sudah siap.',
-    'Dudu bisa membawa 2 barang sekaligus. Ambil dua piring, lalu antar berurutan.',
-    'Klik beberapa tujuan berturut-turut (maks. 3). Dudu akan mengerjakannya satu per satu.',
-    'Dudukkan tamu di meja dengan bantal warna yang sama dengan bajunya untuk +1 hati.',
-    'Makanan yang berasap masih panas. Kalau sudah bergetar, cepat ambil sebelum gosong!',
-    'Lakukan aksi yang sama berturut-turut (catat, antar, tagih) untuk bonus kombo.',
-    'Tamu yang menunggu terlalu lama di antrean akan pergi. Dudukkan secepatnya.'
+    'Ikuti panah warna-warni. Panah menunjuk ke tempat Dudu harus pergi.',
+    'Dudu bisa bawa 2 piring sekaligus. Ambil dua, lalu antar.',
+    'Kamu boleh ketuk 3 tempat berturut-turut. Dudu kerjakan satu per satu.',
+    'Taruh tamu di bantal yang warnanya sama dengan titik di dekatnya. Tamu jadi lebih senang!',
+    'Makanan yang goyang-goyang hampir gosong. Cepat ambil!',
+    'Jangan biarkan tamu menunggu lama di antrean. Cepat dudukkan ya.',
+    'Mau belajar lagi? Tekan Menu, lalu Belajar main.'
   ];
   var CUSH = ['#ff9fb8', '#8fd3a8', '#ffd36b', '#8fc3f0', '#c9a6f0', '#ffb38a'];
   var TABLES = [{ x: 370, y: 290 }, { x: 545, y: 290 }, { x: 720, y: 290 }, { x: 370, y: 462 }, { x: 545, y: 462 }, { x: 720, y: 462 }];
@@ -151,7 +151,7 @@
   }
   paintAudio();
   soundBtn.addEventListener('click', function () {
-    muted = !muted; audio(); if (master) master.gain.value = muted ? 0 : 1;
+    muted = !muted; audio(); if (master) master.gain.value = muted ? 0 : 1; if (muted) hush();
     try { localStorage.setItem('diner-mute', muted ? '1' : '0'); } catch (e) {} paintAudio(); soundBtn.blur();
   });
   musicBtn.addEventListener('click', function () {
@@ -163,12 +163,14 @@
   var state = 'title', paused = false, T = 0;
   var night, nightIdx = 0, endless = false;
   var groups, tables, dudu, kitchen, counter, drinkQ, floats, combo, stats, selected, tutorial, bubuMood;
+  var lesson = null;   // guided practice round (Belajar main), see LESSON below
   var gid = 0;
   bubuMood = { k: null, t: 0 }; floats = [];
 
-  function startNight(i, isEndless) {
+  function startNight(i, isEndless, isLesson) {
     endless = !!isEndless; nightIdx = i;
-    var cfg = endless ? { tables: 6, types: Object.keys(TYPES), menu: Object.keys(DISH), goals: [0, 0, 0], every: 9, rush: 0 } : NIGHTS[i];
+    var cfg = isLesson ? { tables: 3, types: ['anak'], menu: ['esteh', 'indomie'], goals: [0, 0, 0], every: 999, rush: 0 }
+      : endless ? { tables: 6, types: Object.keys(TYPES), menu: Object.keys(DISH), goals: [0, 0, 0], every: 9, rush: 0 } : NIGHTS[i];
     night = { cfg: cfg, t: 0, coins: 0, spawnT: 1.5, closing: false, closeT: 0, rainOn: false, lost: 0, every: cfg.every };
     groups = []; floats = []; drinkQ = []; selected = null; combo = { kind: '', n: 0 };
     stats = { served: 0, angry: 0, best: 0 };
@@ -177,9 +179,11 @@
     kitchen = { q: [], cooking: [], burners: save.upg.kompor ? 2 : 1 };
     counter = [null, null, null, null];
     bubuMood = { k: null, t: 0 };
-    tutorial = (!endless && i === 0) ? { seen: {} } : null;
+    tutorial = (!endless && !isLesson && i === 0) ? { seen: {} } : null;
     state = 'play'; paused = false;
     hidePanels(); syncLoops();
+    lesson = null; $('btn-skip').hidden = !isLesson;
+    if (isLesson) { lesson = { i: -1, anyT: 0, tapped: false, nudgeT: 0, nudgeSaid: -9 }; nextStep(); return; }
     toast(endless ? 'Mode tanpa batas! Jangan sampai 3 tamu marah.' : 'Malam ' + (i + 1) + ' · target ' + cfg.goals[0] + ' koin');
   }
 
@@ -194,7 +198,7 @@
     };
     g.qMax = g.qT;
     groups.push(g); play('bell', 0.35, 0.6);
-    tip('arrive', 'Ada tamu! Seret ke meja kosong, atau ketuk tamu lalu ketuk mejanya.');
+    tip('arrive', 'Ada tamu! Tarik tamunya ke meja kosong.');
   }
   function queueIndex(g) { return groups.filter(function (o) { return o.st === 'queue'; }).indexOf(g); }
   var EASE = [2.1, 1.85, 1.6, 1.45, 1.3];
@@ -210,6 +214,7 @@
   function makeOrders(g) {
     var menu = night.cfg.menu, n = g.who.length;
     g.orders = []; g.served = [];
+    if (g.forced) { g.orders = [g.forced]; g.served = [false]; return; }
     for (var k = 0; k < n; k++) {
       var drinkChance = 0.3, d;
       var drinks = menu.filter(function (m) { return DISH[m].st === 'drink'; }), foods = menu.filter(function (m) { return DISH[m].st !== 'drink'; });
@@ -244,7 +249,7 @@
       if (g.st === 'queue') {
         var i = queueIndex(g), q = QUEUE[i] || QUEUE[3];
         var mv = (q.x - g.x) * Math.min(1, dt * 5); g.x += mv; g.y = q.y; g.stepping = Math.abs(mv) > 0.15;
-        g.qT -= dt;
+        if (!lesson) g.qT -= dt;
         if (g.qT <= 0) { g.st = 'gone'; g.t = 1; night.lost += 0; floatAt(g.x, g.y - 80, 'Pergi...', '#ffffff'); if (selected === g) selected = null; }
         return;
       }
@@ -255,13 +260,13 @@
       }
       g.t -= dt;
       var waiting = g.st === 'order' || g.st === 'food' || g.st === 'bill';
-      if (waiting) {
+      if (waiting && !lesson) {
         g.drain += dt;
         if (g.drain >= secsPerHeart(g)) { g.drain = 0; g.hearts--; if (g.hearts <= 0) { stormOut(g); return; } }
       }
-      if (g.st === 'read' && g.t <= 0) { g.st = 'order'; makeOrders(g); tip('order', 'Tamu siap memesan. Ketuk mejanya untuk mencatat pesanan.'); }
+      if (g.st === 'read' && g.t <= 0) { g.st = 'order'; makeOrders(g); tip('order', 'Tamu mau pesan. Ketuk mejanya!'); }
       if (g.st === 'eat' && g.t <= 0) {
-        g.st = 'bill'; tip('bill', 'Sudah selesai makan. Ketuk mejanya untuk menagih bayaran.');
+        g.st = 'bill'; tip('bill', 'Tamu mau bayar. Ketuk mejanya!');
       }
     });
   }
@@ -274,8 +279,8 @@
     });
     dudu.tickets = [];
     floatAt(STAND.board.x - 70, STAND.board.y - 130, 'Tiket diterima!', '#ffd36b');
-    tip('cook', 'Bubu sedang masak. Kalau makanan muncul di etalase, ketuk untuk mengambilnya.');
-    if (drinkQ.length) tip('drink', 'Ada pesanan minuman: ketuk termos es di kiri bawah, Dudu tuang sendiri.');
+    tip('cook', 'Bubu masak. Kalau makanan sudah jadi, ketuk makanannya.');
+    if (drinkQ.length) tip('drink', 'Ada pesanan minum! Ketuk termos ES.');
   }
   function stepKitchen(dt) {
     while (kitchen.cooking.length < kitchen.burners && kitchen.q.length) { var o = kitchen.q.shift(); o.left = DISH[o.d].t; kitchen.cooking.push(o); }
@@ -292,7 +297,7 @@
     var shaking = false;
     counter.forEach(function (c, k) {
       if (!c) return;
-      c.age += dt;
+      if (!lesson) c.age += dt;
       if (c.age > 10) shaking = true;
       if (c.age > 15) {                                   // burnt: throw away and cook again
         counter[k] = null;
@@ -342,7 +347,7 @@
       if (c && dudu.hands.length < cap()) {
         dudu.hands.push({ d: c.d, g: c.g }); counter[a.slot] = null;
         if (c.age <= 10) setBubu('bubu-happy', 1);
-        tip('serve', 'Antar makanannya: ketuk meja pemesan (warna bendera = warna bantal). Bisa juga seret piring ke meja.');
+        tip('serve', 'Antar ke meja yang warnanya sama dengan bendera.');
       } else if (c) toast('Tangan Dudu penuh (maks. ' + cap() + ')');
       return;
     }
@@ -360,7 +365,7 @@
         g.orders.forEach(function (d) { dudu.tickets.push({ d: d, g: g }); });
         g.st = 'food'; addHeart(g, 1); doCombo('order');
         if (TYPES[g.type].takeaway) floatAt(t.x, t.y - 120, 'Bungkus ya!', '#ffd36b');
-        tip('ticket', 'Bawa tiket ke Bubu: ketuk papan pesanan di warung.');
+        tip('ticket', 'Kasih kertas pesanan ke Bubu. Ketuk papan PESANAN.');
         return;
       }
       if (g.st === 'food') {
@@ -411,7 +416,199 @@
   var tipT = 0, tipText = '';
   function tip(key, text) {
     if (!tutorial || tutorial.seen[key]) return;
-    tutorial.seen[key] = true; tipText = text; tipT = 6;
+    tutorial.seen[key] = true; tipText = text; tipT = 7; say(text);
+  }
+
+  /* ---------- Belajar main: a guided practice round for small kids ----------
+     One guest at a time, nothing burns, nobody gets angry and the clock stands still.
+     A big hand shows where to tap, everything else is dimmed, and each line is read aloud in Indonesian.
+     A wrong tap never resets anything: the hand just wiggles and points again. */
+  var voice = null;
+  function pickVoice() {
+    try { voice = speechSynthesis.getVoices().filter(function (v) { return /^(id|in)[-_]/i.test(v.lang); })[0] || null; } catch (e) {}
+  }
+  if ('speechSynthesis' in window) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
+  function say(text) {
+    if (muted || !('speechSynthesis' in window)) return;
+    try {
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text.replace(/[^\w\s.,!?'-]/g, ' '));
+      u.lang = 'id-ID'; if (voice) u.voice = voice; u.rate = 0.92; u.pitch = 1.15;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function hush() { try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {} }
+
+  function lessonGuest(who, order, ti) {
+    spawnGroup();
+    var g = groups[groups.length - 1];
+    g.type = 'anak'; g.who = [who]; g.forced = order; g.lt = tables[ti]; g.color = ti;
+    return g;
+  }
+  function L(k) { return lesson[k]; }
+  function tableAim(ti) { var t = tables[ti]; return { x: t.x, y: t.y - 30, r: 78, hx: t.x, hy: t.y + 22, up: true }; }
+  function isTable(h, ti) { return !!h && h.k === 'table' && h.t === tables[ti]; }
+  function gone(g) { return g.st === 'happy' || groups.indexOf(g) < 0; }
+  function slotOf(g) { for (var j = 0; j < counter.length; j++) if (counter[j] && counter[j].g === g) return j; return -1; }
+
+  // each step: say = what Dudu says; any = tap anywhere to go on; wait = just watch;
+  // aim = where the hand points; ok = which tap is allowed; done = when the step is finished
+  var LESSON = [
+    { say: 'Halo! Aku Dudu. Ayo bantu aku jualan! Ketuk yang ditunjuk tangan ya.', any: true,
+      enter: function () { setReact('dudu-happy', 2.5); } },
+    { say: 'Ada tamu datang! Ketuk tamunya.',
+      enter: function () { lesson.gA = lessonGuest('peach', 'indomie', 0); },
+      ready: function () { return L('gA').x < 915; },
+      aim: function () { var g = L('gA'); return { x: g.x, y: g.y - 20, r: 62, hx: g.x, hy: g.y + 30, up: true }; },
+      ok: function (h) { return !!h && h.k === 'guest' && h.g === L('gA'); },
+      done: function () { return selected === L('gA') || L('gA').st !== 'queue'; } },
+    { say: 'Sekarang ketuk meja ini. Tamu duduk di sini.',
+      aim: function () { return tableAim(0); }, ok: function (h) { return isTable(h, 0); },
+      done: function () { return !!L('gA').table; } },
+    { say: 'Tamu sedang lihat menu. Tunggu sebentar ya.', wait: true,
+      done: function () { return L('gA').st === 'order'; } },
+    { say: 'Tamu mau pesan! Ketuk mejanya.',
+      aim: function () { return tableAim(0); }, ok: function (h) { return isTable(h, 0); },
+      done: function () { return L('gA').st !== 'order'; } },
+    { say: 'Dudu bawa kertas pesanan. Ketuk papan, kasih ke Bubu.',
+      aim: function () { return { x: 218, y: 190, r: 62, hx: 218, hy: 232, up: true }; },
+      ok: function (h) { return !!h && (h.k === 'board' || (h.k === 'slot' && !counter[h.j])); },
+      done: function () { return !dudu.tickets.length; } },
+    { say: 'Bubu sedang masak Indomie. Tunggu ya.', wait: true,
+      done: function () { return slotOf(L('gA')) >= 0; } },
+    { say: 'Makanannya sudah jadi! Ketuk makanannya.',
+      aim: function () { var j = slotOf(L('gA')); return j < 0 ? null : { x: SLOTS[j].x, y: SLOTS[j].y - 6, r: 40 }; },
+      ok: function (h) { return !!h && h.k === 'slot' && !!counter[h.j] && counter[h.j].g === L('gA'); },
+      done: function () { return dudu.hands.some(function (o) { return o.g === L('gA'); }); } },
+    { say: 'Antar makanannya ke meja tamu.',
+      aim: function () { return tableAim(0); }, ok: function (h) { return isTable(h, 0); },
+      done: function () { return L('gA').st === 'eat'; } },
+    { say: 'Nyam nyam! Tamu sedang makan.', wait: true,
+      done: function () { return L('gA').st === 'bill'; } },
+    { say: 'Tamu sudah kenyang dan mau bayar. Ketuk mejanya!',
+      aim: function () { return tableAim(0); }, ok: function (h) { return isTable(h, 0); },
+      done: function () { return gone(L('gA')); } },
+    { say: 'Hore! Kamu dapat koin! Makin cepat, makin banyak koinnya.', any: true,
+      enter: function () { setReact('dudu-dance', 2.5); play('yay', 0.6); } },
+    { say: 'Ada tamu lagi! Kali ini tarik tamunya ke meja pakai jari.', drag: true,
+      enter: function () { lesson.gB = lessonGuest('goma', 'esteh', 1); },
+      ready: function () { return L('gB').x < 915; },
+      aim: function () { var g = L('gB'); return selected === g ? tableAim(1) : { x: g.x, y: g.y - 20, r: 62, hx: g.x, hy: g.y + 30, up: true, to: tableAim(1) }; },
+      ok: function (h) { var g = L('gB'); return !!h && ((h.k === 'guest' && h.g === g) || (selected === g && isTable(h, 1))); },
+      done: function () { return !!L('gB').table; } },
+    { say: 'Lihat hati merah di atas tamu. Kalau tamu menunggu lama, hatinya habis dan tamu marah. Jadi harus cepat ya!', any: true,
+      aim: function () { var t = tables[1]; return { x: t.x, y: t.y - 108, r: 56, noHand: true }; } },
+    { say: 'Tunggu tamu pilih menu.', wait: true,
+      done: function () { return L('gB').st === 'order'; } },
+    { say: 'Tamu mau pesan. Ketuk mejanya!',
+      aim: function () { return tableAim(1); }, ok: function (h) { return isTable(h, 1); },
+      done: function () { return L('gB').st !== 'order'; } },
+    { say: 'Tamu pesan es teh. Minuman dibuat Dudu sendiri. Ketuk termos ES.',
+      aim: function () { return { x: 83, y: 432, r: 58 }; }, ok: function (h) { return !!h && h.k === 'cooler'; },
+      done: function () { return dudu.hands.some(function (o) { return o.g === L('gB'); }); } },
+    { say: 'Antar es tehnya ke meja tamu.',
+      aim: function () { return tableAim(1); }, ok: function (h) { return isTable(h, 1); },
+      done: function () { return L('gB').st === 'eat'; } },
+    { say: 'Segarnya! Tamu sedang minum.', wait: true,
+      done: function () { return L('gB').st === 'bill'; } },
+    { say: 'Ketuk mejanya untuk terima uangnya.',
+      aim: function () { return tableAim(1); }, ok: function (h) { return isTable(h, 1); },
+      done: function () { return gone(L('gB')); } },
+    { say: 'Kamu hebat! Sekarang kamu siap buka warung sendiri. Kalau bingung, ikuti panah warna-warni ya!', any: true, last: true,
+      enter: function () { setReact('hug', 3); setBubu('bubu-dance', 3); play('dudidamdam', 0.6); } }
+  ];
+
+  function aimOf(st) { return st && st.aim && (!st.ready || st.ready()) ? st.aim() : null; }
+  function nextStep() {
+    lesson.i++; lesson.anyT = 0; lesson.tapped = false; selected = selected && lesson.i === 2 ? selected : null;
+    var st = LESSON[lesson.i];
+    if (st.enter) st.enter();
+    say(st.say);
+  }
+  function stepLesson(dt) {
+    lesson.anyT += dt; if (lesson.nudgeT > 0) lesson.nudgeT -= dt;
+    var st = LESSON[lesson.i];
+    if (st.done && st.done()) nextStep();
+  }
+  function nudge() {
+    if (!lesson) return;
+    lesson.nudgeT = 0.7; lesson.tapped = false; play('step', 0.5);
+    if (T - lesson.nudgeSaid > 4) { lesson.nudgeSaid = T; say('Bukan itu. Ketuk yang ditunjuk tangan ya.'); }
+  }
+  function finishLesson() {
+    if (!lesson) return;
+    save.tut = true; persist(); hush();
+    lesson = null; $('btn-skip').hidden = true; state = 'lessonEnd'; syncLoops(); if (night) night.t = 0;
+    show('p-lesson');
+  }
+  var BUBBLE = { x: 150, y: 52, w: 660, h: 88 };
+  // returns true when the lesson used up the tap; false lets the game handle it as usual
+  function lessonTap(p, h) {
+    var st = LESSON[lesson.i];
+    if (p.x > BUBBLE.x && p.x < BUBBLE.x + BUBBLE.w && p.y > BUBBLE.y && p.y < BUBBLE.y + BUBBLE.h) { say(st.say); return true; }
+    if (st.any) { if (lesson.anyT > 0.8) { if (st.last) finishLesson(); else nextStep(); } return true; }
+    if (st.wait || lesson.tapped || (st.ready && !st.ready())) return true;
+    if (st.ok(h)) { if (!st.drag) lesson.tapped = true; return false; }
+    nudge(); return true;
+  }
+
+  function wrapLines(s, size, maxW) {
+    ctx.font = '700 ' + size + 'px Inter, system-ui, sans-serif';
+    var words = s.split(' '), lines = [], cur = '';
+    words.forEach(function (w) { var t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; });
+    if (cur) lines.push(cur);
+    return lines;
+  }
+  // a white cartoon glove pointing down, fingertip at (0, 0)
+  function drawHand(x, y, press, up) {
+    var sc = 1.25 - press * 0.12;
+    ctx.save(); ctx.translate(x, y); ctx.scale(sc, up ? -sc : sc);
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+    rr(-7, -46, 14, 44, 7); ctx.fill(); ctx.stroke();                               // pointing finger
+    rr(-20, -78, 40, 38, 13); ctx.fill(); ctx.stroke();                             // palm
+    [-13, 13].forEach(function (fx) { ctx.beginPath(); ctx.arc(fx, -40, 7, 0, 7); ctx.fill(); ctx.stroke(); });   // curled fingers
+    ctx.save(); ctx.translate(20, -62); ctx.rotate(-0.5); rr(-5, -4, 11, 22, 5); ctx.fill(); ctx.stroke(); ctx.restore();   // thumb
+    ctx.fillStyle = '#71C5E8'; ctx.fillRect(-20, -82, 40, 8); ctx.strokeRect(-20, -82, 40, 8);                       // cuff
+    ctx.restore();
+  }
+  function drawLesson() {
+    var st = LESSON[lesson.i], a = aimOf(st);
+    var showHand = a && !lesson.tapped && !st.wait;
+    // dim everything except the spot to tap
+    if (a && (showHand || a.noHand)) {
+      ctx.save(); ctx.fillStyle = 'rgba(4,26,64,.5)'; ctx.beginPath(); ctx.rect(0, 0, VW, VH);
+      ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2, true);
+      if (a.to) { ctx.moveTo(a.to.x + a.to.r, a.to.y); ctx.arc(a.to.x, a.to.y, a.to.r, 0, Math.PI * 2, true); }
+      ctx.fill('evenodd'); ctx.restore();
+      var pulse = (T * 1.6) % 1;
+      ctx.strokeStyle = 'rgba(255,211,107,' + (1 - pulse) + ')'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(a.x, a.y, a.r * (0.7 + pulse * 0.4), 0, 7); ctx.stroke();
+    }
+    if (showHand && !a.noHand) {
+      var nx = lesson.nudgeT > 0 ? Math.sin(T * 40) * 8 : 0;
+      if (a.to) {                                   // drag demo: the hand slides from the guest to the table
+        var k = Math.min(1, ((T * 0.6) % 1) * 1.4), e = k * k * (3 - 2 * k);
+        var gx = a.x + (a.to.x - a.x) * e, gy = a.y + (a.to.y - a.y) * e;
+        if (k > 0.02 && k < 1) { ctx.globalAlpha = 0.55; spr(guestSprite(L('gB'), 'goma'), gx, gy + 40, 66); ctx.globalAlpha = 1; }
+        drawHand(gx + nx, gy + 50, k > 0.02 && k < 1 ? 1 : 0, true);
+      } else {
+        var press = Math.max(0, Math.sin(T * 5)), dir = a.up ? -1 : 1;
+        drawHand((a.hx != null ? a.hx : a.x) + nx, (a.hy != null ? a.hy : a.y) - dir * (10 - press * 10), press, a.up);
+      }
+    }
+    // speech bubble with Dudu
+    var B = BUBBLE;
+    ctx.fillStyle = '#fff7f0'; rr(B.x, B.y, B.w, B.h, 18); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
+    spr('dudu-happy', B.x + 46, B.y + B.h - 4, 78);
+    var lines = wrapLines(st.say, 19, B.w - 150), lh = 24, y0 = B.y + B.h / 2 - (lines.length - 1) * lh / 2;
+    lines.slice(0, 3).forEach(function (s, i) { txt(s, B.x + 94, y0 + i * lh, 19, INK, 'left', false); });
+    // speaker icon: tap the bubble to hear it again
+    var sx = B.x + B.w - 34, sy = B.y + B.h / 2;
+    ctx.fillStyle = '#0857C3'; ctx.beginPath(); ctx.arc(sx, sy, 20, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(sx - 9, sy - 5); ctx.lineTo(sx - 4, sy - 5); ctx.lineTo(sx + 3, sy - 11); ctx.lineTo(sx + 3, sy + 11); ctx.lineTo(sx - 4, sy + 5); ctx.lineTo(sx - 9, sy + 5); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx + 4, sy, 7, -0.8, 0.8); ctx.stroke(); ctx.beginPath(); ctx.arc(sx + 4, sy, 12, -0.8, 0.8); ctx.stroke();
+    if (st.wait) txt('Tunggu ya...', B.x + B.w / 2, B.y + B.h + 18, 15, '#fff', 'center');
+    if (st.any && lesson.anyT > 0.8) txt('Ketuk di mana saja untuk lanjut  ▶', VW / 2, 512 - Math.abs(Math.sin(T * 3)) * 6, 20, '#ffd36b', 'center');
   }
 
   /* ================= update ================= */
@@ -423,7 +620,8 @@
     if (state !== 'play' && state !== 'closing') return;
     if (paused) return;
     night.t += dt;
-    if (!night.closing) {
+    if (lesson) stepLesson(dt);
+    else if (!night.closing) {
       var minute = night.t / NIGHT_LEN * 240;               // 18:00 -> 22:00
       var rush = !endless && minute > 120 && minute < 120 + night.cfg.rush / NIGHT_LEN * 240;
       if (night.cfg.rain && minute > 180 && !night.rainOn) { night.rainOn = true; toast('Hujan! Semua orang berteduh di warung...'); syncLoops(); }
@@ -756,7 +954,7 @@
     ctx.fill(); ctx.stroke(); ctx.restore();
   }
   function drawNext() {
-    if (state !== 'play' && state !== 'closing') return;
+    if ((state !== 'play' && state !== 'closing') || lesson) return;
     var spots = {};
     function add(key, x, y, col) { if (!spots[key]) spots[key] = { x: x, y: y, cols: [] }; if (spots[key].cols.indexOf(col) < 0) spots[key].cols.push(col); }
     tables.forEach(function (t) {
@@ -776,6 +974,13 @@
     if (!night) return;
     var goals = night.cfg.goals, top = endless ? Math.max(100, night.coins * 1.2) : goals[2] * 1.08;
     var bx = 140, bw = 330;
+    if (lesson) {
+      txt('Latihan', 20, 28, 15, '#fff', 'left', false);
+      ctx.fillStyle = 'rgba(255,255,255,.18)'; rr(bx, 20, bw, 16, 8); ctx.fill();
+      ctx.fillStyle = '#8fd3a8'; rr(bx, 20, Math.max(16, bw * Math.max(0, lesson.i) / (LESSON.length - 1)), 16, 8); ctx.fill();
+      txt(night.coins + ' koin', bx + bw + 12, 28, 14, '#ffd36b', 'left', false);
+      return;
+    }
     txt(endless ? 'Tanpa batas' : 'Malam ' + (nightIdx + 1), 20, 28, 15, '#fff', 'left', false);
     ctx.fillStyle = 'rgba(255,255,255,.18)'; rr(bx, 20, bw, 16, 8); ctx.fill();
     ctx.fillStyle = '#ffd36b'; rr(bx, 20, Math.max(16, bw * Math.min(1, night.coins / top)), 16, 8); ctx.fill();
@@ -797,13 +1002,14 @@
       for (var sn = 0; sn < 60; sn++) { var sx = (sn * 157 + Math.sin(T + sn) * 20 + T * 12) % VW, sy = (sn * 89 + T * (30 + sn % 5 * 8)) % VH; ctx.beginPath(); ctx.arc(sx, sy, 1.5 + sn % 3, 0, 7); ctx.fill(); }
     }
     drawNext();
-    drawDrag();
     drawHud();
+    if (lesson) drawLesson();
+    drawDrag();
     if (tipT > 0 && tipText) {
-      ctx.globalAlpha = Math.min(1, tipT); ctx.font = '700 13px Inter, system-ui, sans-serif';
-      var w = Math.min(640, ctx.measureText(tipText).width + 30);
-      ctx.fillStyle = '#fff7f0'; rr(VW / 2 - w / 2, 54, w, 30, 12); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
-      txt(tipText, VW / 2, 69, 13, INK, 'center', false); ctx.globalAlpha = 1;
+      ctx.globalAlpha = Math.min(1, tipT); ctx.font = '700 17px Inter, system-ui, sans-serif';
+      var w = Math.min(700, ctx.measureText(tipText).width + 34);
+      ctx.fillStyle = '#fff7f0'; rr(VW / 2 - w / 2, 54, w, 36, 14); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
+      txt(tipText, VW / 2, 72, 17, INK, 'center', false); ctx.globalAlpha = 1;
     }
     if (paused && state === 'play') { ctx.fillStyle = 'rgba(4,26,64,.35)'; ctx.fillRect(0, 0, VW, VH); }
   }
@@ -832,6 +1038,7 @@
   }
   // a wrong tap clears the selection and every task Dudu has not started, so the player starts fresh
   function wrong(msg) {
+    if (lesson) { nudge(); return; }
     var had = selected || dudu.queue.length;
     selected = null; dudu.queue = [];
     if (had || msg) toast((msg || 'Perintah salah') + ', ulangi lagi ya');
@@ -876,6 +1083,7 @@
     audio(); e.preventDefault(); cv.focus();
     if ((state !== 'play' && state !== 'closing') || paused) return;
     var p = toLocal(e), pad = e.pointerType === 'touch' ? 14 : 4, h = hit(p, pad);
+    if (lesson && lessonTap(p, h)) return;
     if (h && (h.k === 'guest' || (h.k === 'slot' && counter[h.j]))) {
       drag = { h: h, x: p.x, y: p.y, x0: p.x, y0: p.y, moved: false, pad: pad, id: e.pointerId };
       try { cv.setPointerCapture(e.pointerId); } catch (er) {}
@@ -895,6 +1103,7 @@
     if (!d.moved) { tap(d.h); return; }
     var target = hit({ x: d.x, y: d.y }, d.pad);
     if (!target || target.k !== 'table') { wrong('Lepaskan di atas meja'); return; }
+    if (lesson && d.h.k === 'guest' && d.h.g.lt && target.t !== d.h.g.lt) { nudge(); return; }
     if (d.h.k === 'guest') { if (d.h.g.st !== 'queue') return; selected = d.h.g; tapTable(target.t); return; }
     var c = counter[d.h.j]; if (!c) return;
     if (target.t.g !== c.g) { wrong('Itu bukan pesanan meja ini'); return; }
@@ -929,7 +1138,7 @@
 
   /* ================= panels ================= */
   function $(id) { return document.getElementById(id); }
-  function hidePanels() { ['p-title', 'p-end', 'p-shop', 'p-pause'].forEach(function (id) { $(id).hidden = true; }); }
+  function hidePanels() { ['p-title', 'p-end', 'p-shop', 'p-pause', 'p-lesson'].forEach(function (id) { $(id).hidden = true; }); }
   function show(id) { hidePanels(); $(id).hidden = false; }
   var toastT = null;
   function toast(s) { var el = $('toast'); el.textContent = s; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove('on'); }, 2600); }
@@ -937,13 +1146,14 @@
 
   function togglePause() {
     if (state !== 'play' && state !== 'closing') return;
-    paused = !paused; if (paused) show('p-pause'); else hidePanels();
+    paused = !paused; if (paused) { show('p-pause'); hush(); } else hidePanels();
   }
   $('btn-pause').addEventListener('click', function () { this.blur(); togglePause(); });
   $('btn-resume').addEventListener('click', togglePause);
   $('btn-quit').addEventListener('click', function () { paused = false; goTitle(); });
 
   function goTitle() {
+    lesson = null; hush(); $('btn-skip').hidden = true;
     state = 'title'; tables = null; night = null; counter = null; dudu = null; syncLoops(); renderNights(); show('p-title');
   }
   function unlocked(i) { return i === 0 || save.stars[i - 1] > 0; }
@@ -972,7 +1182,7 @@
   var pending = { i: 0, endless: false };
   function openShop(i, isEndless) {
     pending = { i: i, endless: isEndless };
-    if (i === 0 && !isEndless && !save.stars[0]) { startNight(0, false); return; }   // first night: straight in
+    if (i === 0 && !isEndless && !save.stars[0]) { if (save.tut) startNight(0, false); else startNight(0, false, true); return; }   // first night: practice first, then straight in
     $('bank').textContent = save.bank;
     var box = $('shop'); box.innerHTML = '';
     UPG.forEach(function (u) {
@@ -986,6 +1196,10 @@
     $('btn-start').textContent = isEndless ? 'Mulai tanpa batas' : 'Buka warung malam ' + (i + 1);
     show('p-shop');
   }
+  $('btn-learn').addEventListener('click', function () { audio(); startNight(0, false, true); });
+  $('btn-skip').addEventListener('click', function () { this.blur(); finishLesson(); });
+  $('btn-lesson-go').addEventListener('click', function () { startNight(0, false); });
+  $('btn-lesson-again').addEventListener('click', function () { startNight(0, false, true); });
   $('btn-start').addEventListener('click', function () { startNight(pending.i, pending.endless); });
   $('btn-home').addEventListener('click', goTitle);
   $('btn-endless').addEventListener('click', function () { audio(); openShop(0, true); });
@@ -1035,7 +1249,7 @@
   var SPEED = 1;
   if (/[?&]test\b/.test(location.search)) {           // automated play-test hook (not used by players)
     SPEED = +(location.search.match(/speed=(\d+)/) || [0, 1])[1];
-    window.__diner = function () { return { state: state, night: night, groups: groups, tables: tables, dudu: dudu, counter: counter, drinkQ: drinkQ, kitchen: kitchen, stats: stats }; };
+    window.__diner = function () { return { lesson: lesson && { i: lesson.i, n: LESSON.length, tapped: lesson.tapped, aim: aimOf(LESSON[lesson.i]) }, state: state, night: night, groups: groups, tables: tables, dudu: dudu, counter: counter, drinkQ: drinkQ, kitchen: kitchen, stats: stats }; };
   }
   goTitle();
   var last = performance.now();
